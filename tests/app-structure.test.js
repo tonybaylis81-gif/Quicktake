@@ -27,12 +27,13 @@ test("the guided workflow supports backward and forward navigation", () => {
 
 test("the final project draft includes the captured project data", () => {
   for (const field of [
-    "job", "kind", "stage", "condition", "room", "components",
+    "job", "kind", "stage", "condition", "components",
     "products", "materialRequirements", "materialTakeoff", "scope",
     "estimateItems", "estimateSettings", "estimate"
   ]) {
     assert.match(moduleScript, new RegExp("\\b" + field + "\\s*:"));
   }
+  assert.match(moduleScript, /,room,components,/);
   assert.match(moduleScript, /localStorage\.setItem\("quicktake-draft",JSON\.stringify\(all\)\)/);
 });
 
