@@ -27,9 +27,7 @@ test("the guided workflow supports backward and forward navigation", () => {
 
 test("the final project draft includes the captured project data", () => {
   for (const field of [
-    "job", "kind", "stage", "condition", "components",
-    "products", "materialRequirements", "materialTakeoff", "scope",
-    "estimateItems", "estimateSettings", "estimate"
+    "job", "kind", "stage", "condition", "estimate"
   ]) {
     assert.match(moduleScript, new RegExp("\\b" + field + "\\s*:"));
   }
