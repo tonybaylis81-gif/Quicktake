@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { calculateRoomMetrics, createComponent, toMetres, COMPONENT_CATALOG } from "../src/building-model.js";
 
 test("converts feet, inches, metres and millimetres to metres", () => {
-  assert.equal(toMetres(1, "ft"), 0.3048);
-  assert.equal(toMetres(12, "in"), 0.3048);
+  assert.ok(Math.abs(toMetres(1, "ft") - 0.3048) < 1e-12);
+  assert.ok(Math.abs(toMetres(12, "in") - 0.3048) < 1e-12);
   assert.equal(toMetres(1, "m"), 1);
   assert.equal(toMetres(1000, "mm"), 1);
 });
@@ -40,7 +40,7 @@ test("rejects invalid dimensions and excessive opening deductions", () => {
 test("creates counted components and computes face area only when dimensions are supplied", () => {
   const door = createComponent({ category: "Openings", type: "Door", count: 2, width: 3, height: 7, dimensionUnit: "ft", location: "Bedroom" });
   assert.equal(door.count, 2);
-  assert.ok(Math.abs(door.faceAreaM2 - 3.90192) < 1e-8);
+  assert.ok(Math.abs(door.faceAreaM2 - 3.90192768) < 1e-8);
   const toilet = createComponent({ category: "Plumbing", type: "Toilet", count: 1 });
   assert.equal(toilet.faceAreaM2, undefined);
   assert.equal(toilet.unit, "each");
