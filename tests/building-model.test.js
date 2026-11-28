@@ -13,7 +13,7 @@ test("calculates room floor, ceiling, perimeter and wall areas", () => {
   const room = calculateRoomMetrics({ length: 12, width: 10, height: 8, unit: "ft" });
   assert.ok(Math.abs(room.floorAreaM2 - 11.1483648) < 1e-8);
   assert.ok(Math.abs(room.perimeterMetres - 13.4112) < 1e-8);
-  assert.ok(Math.abs(room.grossWallAreaM2 - 32.7866) < 0.001);
+  assert.ok(Math.abs(room.grossWallAreaM2 - 32.70267008) < 0.001);
   assert.equal(room.ceilingAreaM2, room.floorAreaM2);
 });
 
@@ -25,7 +25,7 @@ test("deducts measured doors and windows from net wall area", () => {
       { width: 3, height: 4, count: 2, unit: "ft" }
     ]
   });
-  assert.ok(Math.abs(room.openingAreaM2 - 1.95096) < 1e-8);
+  assert.ok(Math.abs(room.openingAreaM2 - 4.1806368) < 1e-8);
   assert.ok(room.netWallAreaM2 < room.grossWallAreaM2);
 });
 
