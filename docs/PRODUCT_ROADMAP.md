@@ -3,23 +3,30 @@
 ## Phase 0: Product foundation
 - [x] Establish independent QuickTake repository
 - [x] Record product vision and non-negotiable requirements
-- [x] Define stage-independent project model
+- [x] Define stage-independent project entry
 - [x] Define guided-use and measurement-integrity standards
 - [x] Add browser-based guided workflow prototype
-- [ ] Review prototype on desktop and mobile
+- [ ] Review prototype on desktop and mobile with real users
 - [ ] Confirm first pilot trade and first real estimating scenario
 
 ## Phase 1: Reliable manual estimating MVP
-- [ ] Project creation and save/resume
-- [ ] Project type and any-stage entry
-- [ ] Site/room/area records and photo attachments
-- [ ] Manual dimensions with unit conversion
-- [ ] Editable components and scope items
-- [x] First transparent estimate calculation module (materials, labour, waste, overhead, markup and tax)
-- [x] Initial automated calculation tests and test command
-- [ ] Connect estimating module to the guided user interface
-- [ ] Estimate review, PDF/print output and version history
-- [ ] Expand tests using contractor-verified sample jobs
+- [x] Any-stage project setup for construction, renovation, renewal, repair and restoration
+- [x] Site photo capture for documentation
+- [x] Manual room dimensions and unit conversion
+- [x] Room floor, ceiling, perimeter and wall-area calculations
+- [x] Measured opening deductions
+- [x] Building component catalogue and records
+- [x] Product catalogue with SKU, supplier, purchase unit, cost and stock fields
+- [x] Material requirements linked to component counts or measured room quantities
+- [x] Material takeoff with waste, cost extension and stock-shortage calculation
+- [x] Transparent estimating engine for materials, labour, waste, overhead, markup and tax
+- [x] Connect estimating and material takeoff to the guided interface
+- [x] Automated calculation and application-script syntax tests
+- [ ] Project save/resume from any step and across sessions
+- [ ] Edit and remove existing project, component, product and material records
+- [ ] Supplier pack-size conversions and rounding rules
+- [ ] Estimate review, professional PDF/print output and version history
+- [ ] Browser end-to-end and mobile usability verification with contractor sample jobs
 
 ## Phase 2: Photo-assisted measurement
 - [ ] Multi-photo capture workflow
@@ -40,13 +47,14 @@
 - [ ] Estimated-versus-actual job costing
 
 ## Phase 4: Inventory and procurement
-- [ ] Product catalogue and units
-- [ ] On-hand/allocated/available/incoming stock
+- [x] Initial manual on-hand, allocated, available and reorder-point fields
+- [x] Initial material shortage calculation
+- [ ] Persistent inventory ledger and transaction history
+- [ ] Job material reservations and releases
 - [ ] Supplier catalogue and quote comparisons
-- [ ] Job material reservations
-- [ ] Purchase requisitions and approval
-- [ ] Purchase orders, receiving and returns
-- [ ] Inventory integration research, including Fishbowl
+- [ ] Purchase requisitions, approvals and purchase orders
+- [ ] Receiving, returns and stock adjustments
+- [ ] Fishbowl integration research and verified connector design
 
 ## Phase 5: Scale and integrations
 - [ ] Accounting integrations
