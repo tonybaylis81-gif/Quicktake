@@ -38,7 +38,7 @@ footer{max-width:1080px;margin:0 auto;padding:0 18px 30px;color:var(--muted);fon
 </section>
 <section class="panel hidden" id="result">
 <div class="stepnum">Project draft</div><h2 id="resultTitle">Your project is ready for review</h2><p class="muted">This is a saved planning draft. Add verified dimensions and scope before treating quantities or prices as an estimate.</p>
-<div class="summary" id="resultSummary"></div><h3 style="margin-top:22px">Scope items</h3><div id="scopeList"></div><h3 style="margin-top:22px">Estimate breakdown</h3><div id="estimateResult"></div>
+<div class="summary" id="resultSummary"></div><h3 style="margin-top:22px">Scope items</h3><div id="scopeList"></div><h3 style="margin-top:22px">Estimate breakdown</h3><div id="estimateResult"></div><h3 style="margin-top:22px">Estimate breakdown</h3><div id="estimateResult"></div>
 <div class="tip">No automatic photo measurement is active in this prototype. Dimensions must be entered and confirmed by the contractor. Photo-based scale detection is a future engineering phase.</div>
 <div class="actions"><button class="secondary" onclick="window.print()">Print project summary</button><button id="restart">Start another project</button></div>
 </section>
@@ -46,45 +46,144 @@ footer{max-width:1080px;margin:0 auto;padding:0 18px 30px;color:var(--muted);fon
 <footer>QuickTake concept prototype. Not a production estimating, architectural, engineering or code-compliance system. Confirm dimensions, quantities, specifications and professional requirements before relying on an estimate.</footer>
 <script type="module">
 import { calculateEstimate } from "./src/estimate-engine.js";
-const $=id=>document.getElementById(id);
-let step=0,photoUrl="",scope=[],estimateItems=[],lastEstimate=null;
-const steps=[
-{title:"Take photographs of the work area",intro:"Show us the site or room as it exists today. Take more than one view if anything is hidden.",render:()=>`<label for="photos">Choose site or room photographs</label><input id="photos" type="file" accept="image/*" multiple><div id="preview"></div><label for="location">Area or room name</label><input id="location" placeholder="Example: North foundation wall"><label for="notes">What should we know about this area?</label><textarea id="notes" rows="3" placeholder="Existing damage, access limits, work already completed..."></textarea><div class="tip"><b>Photo tip:</b> Include wide views and close-ups. Photograph different walls or surfaces separately when needed.</div>`,bind:()=>{const f=$("photos");f.onchange=()=>{const p=$("preview");p.innerHTML="";[...f.files].slice(0,8).forEach(file=>{const img=document.createElement("img");img.className="photo";img.alt="Selected site photo";img.src=URL.createObjectURL(file);p.append(img)})}} ,save:()=>({photos:$("photos").files.length,location:$("location").value,notes:$("notes").value})},
-{title:"Confirm a known measurement",intro:"Enter a dimension you have physically checked. QuickTake uses this as a manual reference in this prototype.",render:()=>`<label for="length">Known length</label><input id="length" type="number" min="0" step="0.01" placeholder="Example: 12"><label for="unit">Measurement unit</label><select id="unit"><option value="ft">Feet</option><option value="in">Inches</option><option value="m">Metres</option><option value="mm">Millimetres</option></select><label for="measureWhere">What does this measurement describe?</label><input id="measureWhere" placeholder="Example: Inside length of north wall"><div class="tip"><b>Using a 24-inch framing square?</b> Place it flat against the surface being measured. Keep both 24-inch legs and the 90-degree corner visible in the photograph. The square must be in the same plane as the surface. A square on the floor does not automatically calibrate a distant wall. If the reference cannot be verified, use a tape measurement.</div>`,save:()=>({length:$("length").value,unit:$("unit").value,measureWhere:$("measureWhere").value})},
-{title:"Record what exists and what remains",intro:"QuickTake must not charge twice for completed work. Add the items that matter to this estimate.",render:()=>`<label for="scopeName">Work item</label><input id="scopeName" placeholder="Example: 24 linear feet of footing"><label for="scopeStatus">Current status</label><select id="scopeStatus"><option>Existing / retain</option><option>Completed</option><option>In progress</option><option>Proposed / new</option><option>Remove / demolish</option><option>Remaining</option><option>Excluded</option></select><label for="scopeQty">Quantity (if known)</label><input id="scopeQty" type="number" min="0" step="0.01" placeholder="Enter known quantity"><label for="scopeUnit">Unit</label><select id="scopeUnit"><option>each</option><option>linear ft</option><option>sq ft</option><option>cu yd</option><option>cu m</option><option>hours</option><option>allowance</option></select><button class="secondary" id="addScope" type="button">Add this scope item</button><div id="scopeDraft"></div><div class="tip">Add only the items relevant to this job. You can record unknown quantities later.</div>`,bind:()=>{$("addScope").onclick=()=>{const n=$("scopeName").value.trim();if(!n)return;scope.push({name:n,status:$("scopeStatus").value,qty:$("scopeQty").value,unit:$("scopeUnit").value});$("scopeDraft").innerHTML=scope.map(x=>'<div class="lineitem"><span>'+escapeHtml(x.name)+'<br><small class="muted">'+escapeHtml(x.status)+'</small></span><b>'+escapeHtml(x.qty||"TBD")+' '+escapeHtml(x.unit)+'</b></div>').join("");$("scopeName").value="";$("scopeQty").value=""}},save:()=>({items:scope})},
-{title:"Build the estimate",intro:"Add the materials and labour you want priced. Enter quantities and rates you have checked. Nothing is guessed.",render:()=>`
-<div class="grid">
-<div><label for="estDesc">What are we pricing?</label><input id="estDesc" placeholder="Example: 2x4 framing lumber"></div>
-<div><label for="estType">Cost type</label><select id="estType"><option value="material">Material</option><option value="labour">Labour</option><option value="equipment">Equipment</option><option value="subcontractor">Subcontractor</option><option value="disposal">Disposal</option><option value="allowance">Allowance</option><option value="other">Other</option></select></div>
-<div><label for="estQty">Quantity</label><input id="estQty" type="number" min="0" step="0.01" placeholder="Example: 100"></div>
-<div><label for="estUnit">Unit</label><input id="estUnit" placeholder="each, ft, sq ft, hour"></div>
-<div id="unitCostWrap"><label for="estUnitCost">Cost per unit ($)</label><input id="estUnitCost" type="number" min="0" step="0.01" placeholder="0.00"></div>
-<div id="labourWrap" class="hidden"><label for="estHours">Hours per unit</label><input id="estHours" type="number" min="0" step="0.01" value="1"><label for="estRate">Hourly rate ($)</label><input id="estRate" type="number" min="0" step="0.01" placeholder="0.00"></div>
-<div id="wasteWrap"><label for="estWaste">Material waste (%)</label><input id="estWaste" type="number" min="0" step="0.1" value="0"></div>
-</div>
-<div class="actions"><button class="secondary" id="addEstimateItem" type="button">Add priced item</button></div>
-<div id="estimateLines"><p class="muted">No priced items yet.</p></div>
-<h3 style="margin-top:18px">Job pricing settings</h3>
-<div class="grid">
-<div><label for="estOverhead">Overhead (%)</label><input id="estOverhead" type="number" min="0" step="0.1" value="0"></div>
-<div><label for="estMarkup">Markup (%)</label><input id="estMarkup" type="number" min="0" step="0.1" value="0"></div>
-<div><label for="estTax">Tax (%)</label><input id="estTax" type="number" min="0" step="0.1" value="0"></div>
-</div>
-<div id="estimatePreview" class="tip">Add a priced item to calculate a preliminary estimate.</div>
-<div class="tip"><b>Important:</b> Enter confirmed quantities and your actual rates. Tax treatment varies by item and jurisdiction. Review all figures before issuing a quote.</div>`,
-bind:()=>{
-const type=$("estType");
-const syncType=()=>{const labour=type.value==="labour";$("labourWrap").classList.toggle("hidden",!labour);$("unitCostWrap").classList.toggle("hidden",labour);$("wasteWrap").classList.toggle("hidden",type.value!=="material")};
-type.onchange=syncType;syncType();
-const draw=()=>{$("estimateLines").innerHTML=estimateItems.length?estimateItems.map((x,i)=>'<div class="lineitem"><span>'+escapeHtml(x.description)+'<br><small class="muted">'+escapeHtml(x.type)+' · '+x.quantity+' '+escapeHtml(x.unit)+'</small></span><b>'+(x.type==="labour"?"Labour rate entered":"$"+Number(x.unitCost).toFixed(2)+" / "+escapeHtml(x.unit))+'</b></div>').join(""):'<p class="muted">No priced items yet.</p>';
-try{lastEstimate=estimateItems.length?calculateEstimate({items:estimateItems,settings:{overheadPercent:$("estOverhead").value,markupPercent:$("estMarkup").value,taxPercent:$("estTax").value}}):null;$("estimatePreview").innerHTML=lastEstimate?'<b>Preliminary total: ,intro:"Check the project details. This is not a priced quote yet. Confirm the scope and measurements before costing.",render:()=>`<div id="review"></div><label for="reviewNotes">Anything else to record?</label><textarea id="reviewNotes" rows="3" placeholder="Assumptions, exclusions, access, schedule..."></textarea>`,bind:()=>{$("review").innerHTML='<div class="lineitem"><span>Project</span><b>'+escapeHtml($("job").value||"Untitled project")+'</b></div><div class="lineitem"><span>Type</span><b>'+escapeHtml($("kind").value)+'</b></div><div class="lineitem"><span>Current stage</span><b>'+escapeHtml($("stage").value)+'</b></div><div class="lineitem"><span>Estimate covers</span><b>'+escapeHtml($("condition").value)+'</b></div><div class="lineitem"><span>Scope items recorded</span><b>'+scope.length+'</b></div>'},save:()=>({reviewNotes:$("reviewNotes").value})}
+const $ = id => document.getElementById(id);
+let step = 0, scope = [], estimateItems = [], lastEstimate = null;
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function showEstimate() {
+  try {
+    lastEstimate = estimateItems.length ? calculateEstimate({
+      items: estimateItems,
+      settings: {
+        overheadPercent: $("estOverhead").value,
+        markupPercent: $("estMarkup").value,
+        taxPercent: $("estTax").value
+      }
+    }) : null;
+    $("estimatePreview").textContent = lastEstimate
+      ? "Preliminary total: $" + lastEstimate.summary.total.toFixed(2) +
+        " | Direct cost: $" + lastEstimate.summary.directCost.toFixed(2) +
+        " | Overhead: $" + lastEstimate.summary.overhead.toFixed(2) +
+        " | Markup: $" + lastEstimate.summary.markup.toFixed(2) +
+        " | Tax: $" + lastEstimate.summary.tax.toFixed(2)
+      : "Add a priced item to calculate a preliminary estimate.";
+  } catch (error) {
+    lastEstimate = null;
+    $("estimatePreview").textContent = error.message;
+  }
+}
+const steps = [
+  {
+    title: "Take photographs of the work area",
+    intro: "Show us the site or room as it exists today. Take more than one view if anything is hidden.",
+    render: () => '<label for="photos">Choose site or room photographs</label><input id="photos" type="file" accept="image/*" multiple><div id="preview"></div><label for="location">Area or room name</label><input id="location" placeholder="Example: North foundation wall"><label for="notes">What should we know about this area?</label><textarea id="notes" rows="3" placeholder="Existing damage, access limits, work already completed..."></textarea><div class="tip"><b>Photo tip:</b> Include wide views and close-ups. Photograph different walls or surfaces separately when needed.</div>',
+    bind: () => {
+      $("photos").onchange = () => {
+        const preview = $("preview"); preview.innerHTML = "";
+        Array.from($("photos").files).slice(0,8).forEach(file => {
+          const img = document.createElement("img"); img.className = "photo";
+          img.alt = "Selected site photo"; img.src = URL.createObjectURL(file); preview.append(img);
+        });
+      };
+    }
+  },
+  {
+    title: "Confirm a known measurement",
+    intro: "Enter a dimension you have physically checked. QuickTake uses this as a manual reference.",
+    render: () => '<label for="length">Known length</label><input id="length" type="number" min="0" step="0.01" placeholder="Example: 12"><label for="unit">Measurement unit</label><select id="unit"><option value="ft">Feet</option><option value="in">Inches</option><option value="m">Metres</option><option value="mm">Millimetres</option></select><label for="measureWhere">What does this measurement describe?</label><input id="measureWhere" placeholder="Example: Inside length of north wall"><div class="tip"><b>Using a 24-inch framing square?</b> Place it flat against the surface being measured. Keep both 24-inch legs and the 90-degree corner visible. The square must be in the same plane as the surface. A square on the floor does not automatically calibrate a distant wall. If scale cannot be verified, use a tape measurement.</div>'
+  },
+  {
+    title: "Record what exists and what remains",
+    intro: "QuickTake must not charge twice for completed work. Add the items that matter to this estimate.",
+    render: () => '<label for="scopeName">Work item</label><input id="scopeName" placeholder="Example: 24 linear feet of footing"><label for="scopeStatus">Current status</label><select id="scopeStatus"><option>Existing / retain</option><option>Completed</option><option>In progress</option><option>Proposed / new</option><option>Remove / demolish</option><option>Remaining</option><option>Excluded</option></select><label for="scopeQty">Quantity (if known)</label><input id="scopeQty" type="number" min="0" step="0.01" placeholder="Enter known quantity"><label for="scopeUnit">Unit</label><select id="scopeUnit"><option>each</option><option>linear ft</option><option>sq ft</option><option>cu yd</option><option>cu m</option><option>hours</option><option>allowance</option></select><button class="secondary" id="addScope" type="button">Add this scope item</button><div id="scopeDraft"></div><div class="tip">Add only the items relevant to this job. Unknown quantities can be recorded later.</div>',
+    bind: () => {
+      $("addScope").onclick = () => {
+        const name = $("scopeName").value.trim(); if (!name) return;
+        scope.push({name, status:$("scopeStatus").value, qty:$("scopeQty").value, unit:$("scopeUnit").value});
+        $("scopeDraft").innerHTML = scope.map(x => '<div class="lineitem"><span>'+escapeHtml(x.name)+'<br><small class="muted">'+escapeHtml(x.status)+'</small></span><b>'+escapeHtml(x.qty||"TBD")+' '+escapeHtml(x.unit)+'</b></div>').join("");
+        $("scopeName").value = ""; $("scopeQty").value = "";
+      };
+    }
+  },
+  {
+    title: "Build the estimate",
+    intro: "Add materials and labour you want priced. Enter quantities and rates you have checked. Nothing is guessed.",
+    render: () => '<div class="grid"><div><label for="estDesc">What are we pricing?</label><input id="estDesc" placeholder="Example: 2x4 framing lumber"></div><div><label for="estType">Cost type</label><select id="estType"><option value="material">Material</option><option value="labour">Labour</option><option value="equipment">Equipment</option><option value="subcontractor">Subcontractor</option><option value="disposal">Disposal</option><option value="allowance">Allowance</option><option value="other">Other</option></select></div><div><label for="estQty">Quantity</label><input id="estQty" type="number" min="0" step="0.01" placeholder="Example: 100"></div><div><label for="estUnit">Unit</label><input id="estUnit" placeholder="each, ft, sq ft, hour"></div><div id="unitCostWrap"><label for="estUnitCost">Cost per unit ($)</label><input id="estUnitCost" type="number" min="0" step="0.01" placeholder="0.00"></div><div id="labourWrap" class="hidden"><label for="estHours">Hours per unit</label><input id="estHours" type="number" min="0" step="0.01" value="1"><label for="estRate">Hourly rate ($)</label><input id="estRate" type="number" min="0" step="0.01" placeholder="0.00"></div><div id="wasteWrap"><label for="estWaste">Material waste (%)</label><input id="estWaste" type="number" min="0" step="0.1" value="0"></div></div><div class="actions"><button class="secondary" id="addEstimateItem" type="button">Add priced item</button></div><div id="estimateLines"><p class="muted">No priced items yet.</p></div><h3 style="margin-top:18px">Job pricing settings</h3><div class="grid"><div><label for="estOverhead">Overhead (%)</label><input id="estOverhead" type="number" min="0" step="0.1" value="0"></div><div><label for="estMarkup">Markup (%)</label><input id="estMarkup" type="number" min="0" step="0.1" value="0"></div><div><label for="estTax">Tax (%)</label><input id="estTax" type="number" min="0" step="0.1" value="0"></div></div><div id="estimatePreview" class="tip">Add a priced item to calculate a preliminary estimate.</div><div class="tip"><b>Important:</b> Enter confirmed quantities and actual rates. Tax treatment varies by item and jurisdiction. Review all figures before issuing a quote.</div>',
+    bind: () => {
+      const syncType = () => {
+        const labour = $("estType").value === "labour";
+        $("labourWrap").classList.toggle("hidden", !labour);
+        $("unitCostWrap").classList.toggle("hidden", labour);
+        $("wasteWrap").classList.toggle("hidden", $("estType").value !== "material");
+      };
+      $("estType").onchange = syncType; syncType();
+      const draw = () => {
+        $("estimateLines").innerHTML = estimateItems.length ? estimateItems.map(x =>
+          '<div class="lineitem"><span>'+escapeHtml(x.description)+'<br><small class="muted">'+escapeHtml(x.type)+' · '+x.quantity+' '+escapeHtml(x.unit)+'</small></span><b>'+ (x.type==="labour" ? "Labour" : "$"+Number(x.unitCost).toFixed(2)+" / "+escapeHtml(x.unit)) +'</b></div>'
+        ).join("") : '<p class="muted">No priced items yet.</p>';
+        showEstimate();
+      };
+      $("addEstimateItem").onclick = () => {
+        const description = $("estDesc").value.trim(), type = $("estType").value;
+        const quantity = $("estQty").value, unit = $("estUnit").value.trim();
+        if (!description || quantity === "" || !unit) { $("estimatePreview").textContent = "Enter a description, quantity and unit first."; return; }
+        const item = {id:"estimate-"+(estimateItems.length+1), description, type, quantity:Number(quantity), unit, taxable:true};
+        if (type === "labour") { item.hoursPerUnit = $("estHours").value; item.hourlyRate = $("estRate").value; }
+        else item.unitCost = $("estUnitCost").value;
+        if (type === "material") item.wastePercent = $("estWaste").value;
+        estimateItems.push(item); $("estDesc").value = ""; $("estQty").value = ""; draw();
+      };
+      ["estOverhead","estMarkup","estTax"].forEach(id => $(id).onchange = draw);
+      draw();
+    }
+  },
+  {
+    title: "Review before creating your draft",
+    intro: "Check the project details. This creates a planning draft and preliminary estimate, not an approved customer quote.",
+    render: () => '<div id="review"></div><label for="reviewNotes">Anything else to record?</label><textarea id="reviewNotes" rows="3" placeholder="Assumptions, exclusions, access, schedule..."></textarea>',
+    bind: () => {
+      $("review").innerHTML = '<div class="lineitem"><span>Project</span><b>'+escapeHtml($("job").value||"Untitled project")+'</b></div><div class="lineitem"><span>Type</span><b>'+escapeHtml($("kind").value)+'</b></div><div class="lineitem"><span>Current stage</span><b>'+escapeHtml($("stage").value)+'</b></div><div class="lineitem"><span>Estimate covers</span><b>'+escapeHtml($("condition").value)+'</b></div><div class="lineitem"><span>Scope items recorded</span><b>'+scope.length+'</b></div><div class="lineitem"><span>Priced lines</span><b>'+estimateItems.length+'</b></div>';
+    }
+  }
 ];
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function render(){const s=steps[step];$("stepLabel").textContent='Step '+(step+1)+' of '+steps.length;$("stepTitle").textContent=s.title;$("stepIntro").textContent=s.intro;$("bar").style.width=((step+1)/steps.length*100)+'%';$("stepContent").innerHTML=s.render();if(s.bind)s.bind();$("back").disabled=step===0;$("next").textContent=step===steps.length-1?'Create project draft':'Continue →'}
-$("begin").onclick=()=>{if(!$("job").value.trim())$("job").value="Untitled project";$("setup").classList.add("hidden");$("wizard").classList.remove("hidden");render();window.scrollTo({top:0,behavior:"smooth"})};
-$("back").onclick=()=>{if(step>0){step--;render()}};
-$("next").onclick=()=>{const data=steps[step].save?steps[step].save():{};if(step<steps.length-1){step++;render();window.scrollTo({top:0,behavior:"smooth"})}else{const all={job:$("job").value,kind:$("kind").value,stage:$("stage").value,condition:$("condition").value,scope,estimateItems,estimateSettings:{overheadPercent:$("estOverhead")?.value??0,markupPercent:$("estMarkup")?.value??0,taxPercent:$("estTax")?.value??0},estimate:lastEstimate,created:new Date().toISOString(),notes:data.reviewNotes};try{localStorage.setItem("quicktake-draft",JSON.stringify(all))}catch(e){}$("wizard").classList.add("hidden");$("result").classList.remove("hidden");$("resultSummary").innerHTML=[["Project",all.job],["Project type",all.kind],["Starting stage",all.stage],["Scope items",scope.length],["Estimate total",lastEstimate?"$"+lastEstimate.summary.total.toFixed(2):"Not priced"]].map(x=>'<div class="metric"><span class="muted small">'+escapeHtml(x[0])+'</span><b>'+escapeHtml(x[1])+'</b></div>').join("");$("scopeList").innerHTML=scope.length?scope.map(x=>'<div class="lineitem"><span>'+escapeHtml(x.name)+'<br><small class="muted">'+escapeHtml(x.status)+'</small></span><b>'+escapeHtml(x.qty||"TBD")+' '+escapeHtml(x.unit)+'</b></div>').join():'<p class="muted">No scope items added yet.</p>';$("estimateResult").innerHTML=lastEstimate?lastEstimate.lines.map(x=>'<div class="lineitem"><span>'+escapeHtml(x.description)+'<br><small class="muted">'+escapeHtml(x.type)+' · '+x.quantity+' '+escapeHtml(x.unit)+'</small></span><b>
-$("restart").onclick=()=>location.reload();
+function render() {
+  const current = steps[step];
+  $("stepLabel").textContent = "Step "+(step+1)+" of "+steps.length;
+  $("stepTitle").textContent = current.title; $("stepIntro").textContent = current.intro;
+  $("bar").style.width = ((step+1)/steps.length*100)+"%";
+  $("stepContent").innerHTML = current.render();
+  if (current.bind) current.bind();
+  $("back").disabled = step === 0;
+  $("next").textContent = step === steps.length-1 ? "Create project draft" : "Continue →";
+}
+$("begin").onclick = () => {
+  if (!$("job").value.trim()) $("job").value = "Untitled project";
+  $("setup").classList.add("hidden"); $("wizard").classList.remove("hidden"); render();
+  window.scrollTo({top:0,behavior:"smooth"});
+};
+$("back").onclick = () => { if (step > 0) { step--; render(); } };
+$("next").onclick = () => {
+  const current = steps[step];
+  if (step < steps.length-1) { step++; render(); window.scrollTo({top:0,behavior:"smooth"}); return; }
+  const all = {
+    job:$("job").value, kind:$("kind").value, stage:$("stage").value,
+    condition:$("condition").value, scope, estimateItems,
+    estimate:lastEstimate, created:new Date().toISOString(),
+    notes:$("reviewNotes").value
+  };
+  try { localStorage.setItem("quicktake-draft", JSON.stringify(all)); } catch (error) {}
+  $("wizard").classList.add("hidden"); $("result").classList.remove("hidden");
+  const metrics = [["Project",all.job],["Project type",all.kind],["Starting stage",all.stage],["Scope items",scope.length],["Estimate total",lastEstimate?"$"+lastEstimate.summary.total.toFixed(2):"Not priced"]];
+  $("resultSummary").innerHTML = metrics.map(x => '<div class="metric"><span class="muted small">'+escapeHtml(x[0])+'</span><b>'+escapeHtml(x[1])+'</b></div>').join("");
+  $("scopeList").innerHTML = scope.length ? scope.map(x => '<div class="lineitem"><span>'+escapeHtml(x.name)+'<br><small class="muted">'+escapeHtml(x.status)+'</small></span><b>'+escapeHtml(x.qty||"TBD")+' '+escapeHtml(x.unit)+'</b></div>').join("") : '<p class="muted">No scope items added yet.</p>';
+  $("estimateResult").innerHTML = lastEstimate
+    ? lastEstimate.lines.map(x => '<div class="lineitem"><span>'+escapeHtml(x.description)+'<br><small class="muted">'+escapeHtml(x.type)+' · '+x.quantity+' '+escapeHtml(x.unit)+'</small></span><b>$'+x.total.toFixed(2)+'</b></div>').join("") +
+      '<div class="summary" style="margin-top:14px">'+[["Direct cost",lastEstimate.summary.directCost],["Overhead",lastEstimate.summary.overhead],["Markup",lastEstimate.summary.markup],["Tax",lastEstimate.summary.tax],["Total",lastEstimate.summary.total]].map(x => '<div class="metric"><span class="muted small">'+x[0]+'</span><b>$'+x[1].toFixed(2)+'</b></div>').join("")+'</div>'
+    : '<p class="muted">No estimate items were priced.</p>';
+  window.scrollTo({top:0,behavior:"smooth"});
+};
+$("restart").onclick = () => location.reload();
 </script>
 </body></html>+lastEstimate.summary.total.toFixed(2)+'</b><br>Direct cost ,intro:"Check the project details. This is not a priced quote yet. Confirm the scope and measurements before costing.",render:()=>`<div id="review"></div><label for="reviewNotes">Anything else to record?</label><textarea id="reviewNotes" rows="3" placeholder="Assumptions, exclusions, access, schedule..."></textarea>`,bind:()=>{$("review").innerHTML='<div class="lineitem"><span>Project</span><b>'+escapeHtml($("job").value||"Untitled project")+'</b></div><div class="lineitem"><span>Type</span><b>'+escapeHtml($("kind").value)+'</b></div><div class="lineitem"><span>Current stage</span><b>'+escapeHtml($("stage").value)+'</b></div><div class="lineitem"><span>Estimate covers</span><b>'+escapeHtml($("condition").value)+'</b></div><div class="lineitem"><span>Scope items recorded</span><b>'+scope.length+'</b></div>'},save:()=>({reviewNotes:$("reviewNotes").value})}
 ];
