@@ -33,7 +33,7 @@ test("the final project draft includes the captured project data", () => {
   ]) {
     assert.match(moduleScript, new RegExp("\\b" + field + "\\s*:"));
   }
-  assert.match(moduleScript, /,room,components,/);
+  assert.match(moduleScript, /,room,components,products,materialRequirements,materialTakeoff,scope,estimateItems,estimateSettings,estimate:lastEstimate/);
   assert.match(moduleScript, /localStorage\.setItem\("quicktake-draft",JSON\.stringify\(all\)\)/);
 });
 
