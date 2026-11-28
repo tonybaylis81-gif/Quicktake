@@ -98,7 +98,7 @@ export function calculateEstimate(input) {
     const tax = item.taxable === false ? 0 : sellingBeforeTax * taxPercent / 100;
 
     return {
-      id, description: label, type, quantity, unit, billableQuantity,
+      id, description: label, type, quantity, unit, billableQuantity: money(billableQuantity),
       wastePercent, labourHours,
       baseCost: money(baseCost),
       overheadPercent, overhead: money(overhead),
