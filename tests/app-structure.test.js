@@ -39,3 +39,19 @@ test("the final review displays material takeoff quantities, stock and direct co
   assert.match(html, /id="materialResult"/);
   assert.match(moduleScript, /materialTakeoff\.map\(x=>[\s\S]*?x\.productName[\s\S]*?x\.stockStatus[\s\S]*?x\.available[\s\S]*?x\.quantity[\s\S]*?x\.directCost/);
 });
+
+test("in-progress work autosaves locally and can be resumed", () => {
+  assert.match(moduleScript, /import \{ readDrafts, saveDraft, getDraft \} from "\.\/src\/draft-store\.js"/);
+  assert.match(moduleScript, /function persistProgress\(\)/);
+  assert.match(moduleScript, /function resumeDraft\(id\)/);
+  assert.match(moduleScript, /document\.addEventListener\("input"/);
+  assert.match(moduleScript, /document\.addEventListener\("change"/);
+  assert.match(moduleScript, /status:"in-progress"/);
+  assert.match(html, /id="savedDrafts"/);
+  assert.match(html, /id="saveStatus"/);
+});
+
+test("new estimate defaults to the required 20 percent markup", () => {
+  assert.match(moduleScript, /estimateSettings = \{overheadPercent:0,markupPercent:20,taxPercent:0\}/);
+  assert.match(moduleScript, /markupPercent:20/);
+});
