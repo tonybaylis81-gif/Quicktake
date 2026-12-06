@@ -74,3 +74,14 @@ test("site photographs use IndexedDB and can be restored for a draft", () => {
   assert.match(photoStore, /15 \* 1024 \* 1024/);
   assert.match(photoStore, /slice\(0, 8\)/);
 });
+
+test("estimate finalization requires site evidence, customer details and owner authorization", () => {
+  assert.match(moduleScript, /readDraftPhotos\(activeDraftId\)/);
+  assert.match(moduleScript, /photoData\.scaleReferenceVisible/);
+  assert.match(moduleScript, /photoData\.photoScale/);
+  assert.match(moduleScript, /approvalData\.ownerApprovalConfirmed/);
+  assert.match(moduleScript, /approvalData\.ownerApprovalName/);
+  assert.match(moduleScript, /approvalData\.customerName/);
+  assert.match(moduleScript, /approvalData\.siteAddress/);
+  assert.match(moduleScript, /Finalize owner-approved estimate/);
+});
