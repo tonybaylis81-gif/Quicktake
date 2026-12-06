@@ -22,7 +22,7 @@ test("the application module parses as JavaScript", () => {
 test("the guided workflow supports backward and forward navigation", () => {
   assert.match(moduleScript, /function render\(\)/);
   assert.match(moduleScript, /\$\("back"\)\.onclick=\(\)=>[\s\S]*?step--[\s\S]*?render\(\)/);
-  assert.match(moduleScript, /\$\("next"\)\.onclick=\(\)=>[\s\S]*?step\+\+[\s\S]*?render\(\)/);
+  assert.match(moduleScript, /\$\("next"\)\.onclick=async\(\)=>[\s\S]*?step\+\+[\s\S]*?render\(\)/);
 });
 
 test("the final project draft includes the captured project data", () => {
