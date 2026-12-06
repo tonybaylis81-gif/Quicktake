@@ -55,3 +55,22 @@ test("new estimate defaults to the required 20 percent markup", () => {
   assert.match(moduleScript, /estimateSettings = \{overheadPercent:0,markupPercent:20,taxPercent:0\}/);
   assert.match(moduleScript, /markupPercent:20/);
 });
+
+test("draft recovery persists room openings and redraws saved project lists", () => {
+  assert.match(moduleScript, /data\.__openings=\(\$\("roomPreview"\)\._openings\|\|\[\]\)/);
+  assert.match(moduleScript, /stepForms\[1\]\?\.__openings/);
+  assert.match(moduleScript, /components\.map\(x=>/);
+  assert.match(moduleScript, /materialRequirements\.map\(x=>/);
+  assert.match(moduleScript, /estimateItems\.map\(x=>/);
+  assert.match(moduleScript, /const drafts=readDrafts\(\)/);
+});
+
+test("site photographs use IndexedDB and can be restored for a draft", () => {
+  assert.match(moduleScript, /import \{ saveDraftPhotos, readDraftPhotos \} from "\.\/src\/photo-store\.js"/);
+  assert.match(moduleScript, /saveDraftPhotos\(activeDraftId,files\)/);
+  assert.match(moduleScript, /readDraftPhotos\(activeDraftId\)/);
+  const photoStore = readFileSync(new URL("../src/photo-store.js", import.meta.url), "utf8");
+  assert.match(photoStore, /indexedDB\.open/);
+  assert.match(photoStore, /15 \* 1024 \* 1024/);
+  assert.match(photoStore, /slice\(0, 8\)/);
+});
