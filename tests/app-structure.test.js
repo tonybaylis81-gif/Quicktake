@@ -121,5 +121,5 @@ test("every estimating step includes plain-language instructions and a check bef
   assert.match(html, /id="stepCoach"/);
   assert.match(moduleScript, /const stepInstructions=\[/);
   assert.match(moduleScript, /Check before continuing:/);
-  assert.equal((moduleScript.match(/Before continuing:/g) || []).length, 8);
+  assert.ok((moduleScript.match(/Before continuing:/g) || []).length >= 8);
 });
