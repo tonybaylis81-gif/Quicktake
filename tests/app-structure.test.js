@@ -106,3 +106,20 @@ test("a completed estimate is not shown as finalized if its primary save fails",
   assert.match(moduleScript, /completedSave=saveDraft\(all\)/);
   assert.match(moduleScript, /catch\(e\)\{ownerApproval=null;\$\("approvalStatus"\)[\s\S]*?return\}/);
 });
+
+
+test("startup photo selection explains permission and stores chosen photos with the new project", () => {
+  assert.match(html, /Choose this job.s photos/);
+  assert.match(html, /QuickTake can only see photographs you choose/);
+  assert.match(html, /does not secretly scan your whole photo library/);
+  assert.match(moduleScript, /\$\("startupPhotos"\)\.click\(\)/);
+  assert.match(moduleScript, /startupPhotoFiles=Array\.from\(\$\("startupPhotos"\)\.files\|\|\[\]\)/);
+  assert.match(moduleScript, /saveDraftPhotos\(activeDraftId,startupPhotoFiles\)/);
+});
+
+test("every estimating step includes plain-language instructions and a check before continuing", () => {
+  assert.match(html, /id="stepCoach"/);
+  assert.match(moduleScript, /const stepInstructions=\[/);
+  assert.match(moduleScript, /Check before continuing:/);
+  assert.equal((moduleScript.match(/\["Before continuing:/g) || []).length, 8);
+});
