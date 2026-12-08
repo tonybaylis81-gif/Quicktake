@@ -85,3 +85,24 @@ test("estimate finalization requires site evidence, customer details and owner a
   assert.match(moduleScript, /approvalData\.siteAddress/);
   assert.match(moduleScript, /Finalize owner-approved estimate/);
 });
+
+
+test("finalization is validated by a tested gate and requires a priced estimate", () => {
+  assert.match(moduleScript, /import \{ validateFinalization \} from "\.\/src\/finalization\.js"/);
+  assert.match(moduleScript, /validateFinalization\(\{[\s\S]*?estimateItems,estimateSettings\}\)/);
+  assert.match(moduleScript, /if\(!validation\.valid\)/);
+  assert.match(moduleScript, /lastEstimate=validation\.estimate/);
+  const finalization = readFileSync(new URL("../src/finalization.js", import.meta.url), "utf8");
+  assert.match(finalization, /at least one priced estimate line/);
+  assert.match(finalization, /quantity greater than zero/);
+});
+
+test("resuming a draft requires fresh owner authorization", () => {
+  assert.match(moduleScript, /stepForms\[7\]=\{\.\.\.\(stepForms\[7\]\|\|\{\}\),ownerApprovalConfirmed:false\}/);
+  assert.match(moduleScript, /Owner approval must be confirmed again/);
+});
+
+test("a completed estimate is not shown as finalized if its primary save fails", () => {
+  assert.match(moduleScript, /completedSave=saveDraft\(all\)/);
+  assert.match(moduleScript, /catch\(e\)\{ownerApproval=null;\$\("approvalStatus"\)[\s\S]*?return\}/);
+});
